@@ -2,7 +2,7 @@
 
 A Mac app that plays photos on an external monitor like a digital picture frame. It plays shows (`.tedframe` packages) and needs nothing else: not Tedography, not the photo drive.
 
-Design: `Docs/FRAME_APP_DESIGN.md` in the Tedography repository. Built so far: step 1, the package format and the player.
+Design: `Docs/FRAME_APP_DESIGN.md` in the Tedography repository. Built so far: the package format, the player and captions.
 
 ```bash
 swift test               # run the tests
@@ -22,6 +22,7 @@ Opening a show copies it into `~/Library/Application Support/Tedography Frame/Sh
 | Space | Pause or play |
 | ← → | Previous or next photo |
 | F, or double-click | Full screen on or off |
+| C | Captions on or off, if the show has them |
 | Esc | Leave full screen |
 
 ## Code

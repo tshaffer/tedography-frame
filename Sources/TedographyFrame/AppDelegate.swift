@@ -123,12 +123,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
   @objc private func nextPhoto(_ sender: Any?) { model.player.next() }
   @objc private func previousPhoto(_ sender: Any?) { model.player.previous() }
 
+  @objc private func toggleCaptions(_ sender: Any?) { model.player.toggleCaptions() }
+
   func validateMenuItem(_ item: NSMenuItem) -> Bool {
     switch item.action {
     case #selector(togglePlaying(_:)):
       item.title = model.player.isPlaying ? "Pause" : "Play"
       return model.player.package != nil
     case #selector(nextPhoto(_:)), #selector(previousPhoto(_:)): return model.player.package != nil
+    case #selector(toggleCaptions(_:)):
+      item.state = model.player.showsCaptions && model.player.hasCaptions ? .on : .off
+      return model.player.hasCaptions
     default: return true
     }
   }
@@ -175,6 +180,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
       item("Next Photo", #selector(nextPhoto(_:)), "", mine: true),
       item("Previous Photo", #selector(previousPhoto(_:)), "", mine: true),
       .separator(),
+      item("Show Captions", #selector(toggleCaptions(_:)), "", mine: true),
       fullScreen,
     ])
     NSApp.windowsMenu = menu("Window", [

@@ -14,7 +14,8 @@ final class Player {
   private(set) var problem: String?
 
   /// Puts a photo on screen; the flag is true when the show changed it, false when the user did.
-  @ObservationIgnored var onPhoto: ((CGImage, _ automatic: Bool) -> Void)?
+  @ObservationIgnored var onPhoto: ((CGImage, _ caption: String?, _ automatic: Bool) -> Void)?
+  @ObservationIgnored var onCaptionsChange: (() -> Void)?
   @ObservationIgnored var onPlayingChange: (() -> Void)?
   @ObservationIgnored var screenPixels: () -> CGSize = { CGSize(width: 3840, height: 2160) }
 
@@ -27,6 +28,9 @@ final class Player {
   @ObservationIgnored private var change = 0
 
   var secondsPerPhoto: Double { package?.show.settings.secondsPerPhoto ?? 30 }
+  var showsCaptions: Bool { package?.show.settings.captions ?? false }
+  /// Whether the show came with any captions to turn on.
+  var hasCaptions: Bool { package?.show.photos.contains { $0.caption != nil } ?? false }
 
   func play(_ package: ShowPackage) {
     let settings = package.show.settings
@@ -85,8 +89,19 @@ final class Player {
   func setSecondsPerPhoto(_ seconds: Double) {
     guard package != nil else { return }
     package?.show.settings.secondsPerPhoto = seconds
-    do { try package?.saveManifest() } catch { log.error("Couldn't save the time per photo: \(error.localizedDescription)") }
+    saveSettings()
     if isPlaying { schedule() }
+  }
+
+  func toggleCaptions() {
+    guard hasCaptions else { return }
+    package?.show.settings.captions.toggle()
+    saveSettings()
+    onCaptionsChange?()
+  }
+
+  private func saveSettings() {
+    do { try package?.saveManifest() } catch { log.error("Couldn't save the show's settings: \(error.localizedDescription)") }
   }
 
   /// Shows the current photo, passing over any that can't be read.
@@ -99,7 +114,7 @@ final class Player {
         let image = await photo(at: order.current)
         guard thisChange == change else { return }
         if let image {
-          onPhoto?(image, automatic)
+          onPhoto?(image, package?.show.photos[order.current].caption, automatic)
           upNext = order.next.flatMap { index in load(index).map { (index, $0) } }
           if isPlaying { schedule() }
           return

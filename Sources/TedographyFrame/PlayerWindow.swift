@@ -24,7 +24,8 @@ final class PlayerWindow: NSWindow, NSWindowDelegate {
     center()
     setFrameAutosaveName("Player")
 
-    player.onPhoto = { [weak view] in view?.show($0, automatic: $1) }
+    player.onPhoto = { [weak view] in view?.show($0, caption: $1, automatic: $2) }
+    player.onCaptionsChange = { [weak view] in view?.updateCaption() }
     player.onPlayingChange = { [weak self] in self?.updateStaysAwake() }
     player.screenPixels = { [weak self] in
       guard let screen = self?.screen ?? NSScreen.main else { return CGSize(width: 3840, height: 2160) }
@@ -63,8 +64,12 @@ final class PlayerWindow: NSWindow, NSWindowDelegate {
     case 123: player.previous()  // ←
     case 53: if styleMask.contains(.fullScreen) { toggleFullScreen(nil) }  // Esc
     default:
-      guard event.charactersIgnoringModifiers?.lowercased() == "f", !event.isARepeat else { return false }
-      toggleFullScreen(nil)
+      guard !event.isARepeat else { return false }
+      switch event.charactersIgnoringModifiers?.lowercased() {
+      case "f": toggleFullScreen(nil)
+      case "c": player.toggleCaptions()
+      default: return false
+      }
     }
     return true
   }

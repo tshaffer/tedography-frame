@@ -31,6 +31,12 @@ public struct Show: Codable, Equatable, Sendable {
       self.date = date
       self.place = place
     }
+
+    /// The text to show over the photo, such as "June 4, 2019 · Florence"; nil if there's none.
+    public var caption: String? {
+      let parts = [date, place].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+      return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
   }
 
   public var formatVersion: Int

@@ -190,3 +190,13 @@ private func makePackage(
     #expect(library.shows().map(\.show.name) == ["Japan"])
   }
 }
+
+@Test func captionsUseWhateverThePhotoHas() {
+  func caption(_ date: String?, _ place: String?) -> String? {
+    Show.Photo(file: "a.jpg", date: date, place: place).caption
+  }
+  #expect(caption("June 4, 2019", "Florence") == "June 4, 2019 · Florence")
+  #expect(caption(nil, "Florence") == "Florence")
+  #expect(caption("June 4, 2019", " ") == "June 4, 2019")
+  #expect(caption(nil, nil) == nil)
+}

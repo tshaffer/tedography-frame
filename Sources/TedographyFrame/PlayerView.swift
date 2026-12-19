@@ -8,6 +8,7 @@ final class PlayerView: NSView {
   /// crossfade, even between a landscape photo and a portrait one.
   private final class Sheet: CALayer {
     let photo = CALayer()
+    let caption = CATextLayer()
     var photoSize = CGSize.zero
 
     override init() {
@@ -17,13 +18,51 @@ final class PlayerView: NSView {
       photo.minificationFilter = .trilinear
       photo.contentsGravity = .resize
       addSublayer(photo)
+      caption.isWrapped = true
+      caption.truncationMode = .end
+      caption.opacity = 0
+      caption.shadowColor = .black
+      caption.shadowOpacity = 0.9
+      caption.shadowRadius = 3
+      caption.shadowOffset = .zero
+      addSublayer(caption)
     }
     override init(layer: Any) { super.init(layer: layer) }
     required init?(coder: NSCoder) { nil }
 
-    func fit(_ bounds: CGRect) {
+    func fit(_ bounds: CGRect, scale: CGFloat) {
       frame = bounds
       photo.frame = fitOnScreen(photo: photoSize, in: bounds)
+
+      // Bottom left, sized to be read across a room, and kept clear of the controls.
+      let margin = max(16, bounds.height * 0.03)
+      let font = NSFont.systemFont(ofSize: max(13, bounds.height * 0.021), weight: .medium)
+      let width = max(bounds.width * 0.3, bounds.width / 2 - 200 - margin)
+      let height = ceil(font.ascender - font.descender + font.leading) * 2
+      let text = NSAttributedString(
+        string: caption.name ?? "", attributes: [.font: font, .foregroundColor: NSColor.white])
+      let size = text.boundingRect(
+        with: CGSize(width: width, height: height), options: [.usesLineFragmentOrigin, .usesFontLeading]).size
+      caption.string = text
+      caption.contentsScale = scale
+      caption.frame = CGRect(x: margin, y: margin, width: ceil(size.width) + 2, height: min(height, ceil(size.height) + 2))
+    }
+
+    /// Shows the caption, then fades it out after `seconds`; nil leaves it up as long as the photo.
+    func showCaption(for seconds: Double?) {
+      caption.removeAnimation(forKey: "fade")
+      caption.opacity = seconds == nil ? 1 : 0
+      guard let seconds else { return }
+      let fade = CAKeyframeAnimation(keyPath: "opacity")
+      fade.values = [1, 1, 0]
+      fade.duration = seconds + 1
+      fade.keyTimes = [0, NSNumber(value: seconds / fade.duration), 1]
+      caption.add(fade, forKey: "fade")
+    }
+
+    func hideCaption() {
+      caption.removeAnimation(forKey: "fade")
+      caption.opacity = 0
     }
   }
 
@@ -52,17 +91,19 @@ final class PlayerView: NSView {
   }
   required init?(coder: NSCoder) { nil }
 
-  func show(_ image: CGImage, automatic: Bool) {
+  func show(_ image: CGImage, caption: String?, automatic: Bool) {
     guard let root = photos.layer else { return }
     let sheet = Sheet()
     sheet.photoSize = CGSize(width: image.width, height: image.height)
     sheet.photo.contents = image
+    sheet.caption.name = caption
     let old = root.sublayers ?? []
 
     CATransaction.begin()
     CATransaction.setDisableActions(true)
-    sheet.fit(photos.bounds)
+    sheet.fit(photos.bounds, scale: backingScale)
     root.addSublayer(sheet)
+    if player.showsCaptions { sheet.showCaption(for: captionTime) }
     // The old photos are fully covered once the new one has faded in.
     CATransaction.setCompletionBlock { old.forEach { $0.removeFromSuperlayer() } }
     let fade = CABasicAnimation(keyPath: "opacity")
@@ -79,12 +120,28 @@ final class PlayerView: NSView {
     }
   }
 
+  /// A caption stays up for about 8 seconds, or as long as the photo when that's shorter.
+  private var captionTime: Double? { player.secondsPerPhoto < 10 ? nil : 8 }
+
+  /// Shows or hides the current photo's caption after captions are turned on or off.
+  func updateCaption() {
+    guard let sheet = photos.layer?.sublayers?.last as? Sheet else { return }
+    if player.showsCaptions { sheet.showCaption(for: captionTime) } else { sheet.hideCaption() }
+  }
+
+  private var backingScale: CGFloat { window?.backingScaleFactor ?? 2 }
+
+  override func viewDidChangeBackingProperties() {
+    super.viewDidChangeBackingProperties()
+    needsLayout = true
+  }
+
   override func layout() {
     super.layout()
     photos.frame = bounds
     CATransaction.begin()
     CATransaction.setDisableActions(true)
-    for case let sheet as Sheet in photos.layer?.sublayers ?? [] { sheet.fit(photos.bounds) }
+    for case let sheet as Sheet in photos.layer?.sublayers ?? [] { sheet.fit(photos.bounds, scale: backingScale) }
     CATransaction.commit()
   }
 
@@ -151,6 +208,10 @@ struct PlayerControls: View {
         .labelsHidden()
         .fixedSize()
         .help("Time per photo")
+        if player.hasCaptions {
+          button(player.showsCaptions ? "Hide Captions" : "Show Captions",
+                 player.showsCaptions ? "captions.bubble.fill" : "captions.bubble") { player.toggleCaptions() }
+        }
         button("Full Screen", "arrow.up.left.and.arrow.down.right", action: toggleFullScreen)
       }
     }
