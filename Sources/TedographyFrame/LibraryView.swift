@@ -39,6 +39,14 @@ struct LibraryView: View {
         }
       }
     }
+    .safeAreaInset(edge: .bottom) {
+      if let display = model.player.waitingForDisplay {
+        Text("“\(model.player.package?.show.name ?? "")” will continue when \(display) is connected again.")
+          .font(.callout)
+          .foregroundStyle(.secondary)
+          .padding(10)
+      }
+    }
     .frame(minWidth: 420, minHeight: 280)
     .toolbar {
       Button("Play", systemImage: "play.fill") { selected.map(model.play) }.disabled(selected == nil)

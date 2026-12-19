@@ -12,6 +12,8 @@ final class Player {
   private(set) var isPlaying = false { didSet { onPlayingChange?() } }
   /// Why nothing is showing, if something went wrong.
   private(set) var problem: String?
+  /// The name of the display a paused show is waiting for, if it was disconnected.
+  var waitingForDisplay: String?
 
   /// Puts a photo on screen; the flag is true when the show changed it, false when the user did.
   @ObservationIgnored var onPhoto: ((CGImage, _ caption: String?, _ automatic: Bool) -> Void)?

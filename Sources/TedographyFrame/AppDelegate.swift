@@ -23,7 +23,7 @@ final class FrameModel {
       let playing = player.package?.url.lastPathComponent
       let added = try library.add(url)
       shows = library.shows()
-      if let playing, added.replaced.contains(where: { $0.lastPathComponent == playing }) {
+      if let playing, !playerWindow.isWaiting, added.replaced.contains(where: { $0.lastPathComponent == playing }) {
         player.replaceAtNextChange(with: added.package)
         playerWindow.title = added.package.show.name
       } else {
@@ -36,7 +36,7 @@ final class FrameModel {
 
   func play(_ package: ShowPackage) {
     playerWindow.title = package.show.name
-    playerWindow.makeKeyAndOrderFront(nil)
+    playerWindow.open()
     player.play(package)
   }
 
@@ -82,6 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
       contentRect: NSRect(x: 0, y: 0, width: 520, height: 380),
       styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
     window.title = "Shows"
+    window.collectionBehavior = [.fullScreenNone]
     window.contentViewController = NSHostingController(rootView: LibraryView(model: model))
     window.isReleasedWhenClosed = false
     window.center()
@@ -108,7 +109,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     urls.forEach(model.open)
   }
 
-  func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+  func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+    model.player.waitingForDisplay == nil
+  }
 
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
     if !hasVisibleWindows { showLibrary(nil) }
@@ -125,12 +128,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
   @objc private func toggleCaptions(_ sender: Any?) { model.player.toggleCaptions() }
 
+  private var canControlShow: Bool { model.player.package != nil && model.player.waitingForDisplay == nil }
+
   func validateMenuItem(_ item: NSMenuItem) -> Bool {
     switch item.action {
     case #selector(togglePlaying(_:)):
       item.title = model.player.isPlaying ? "Pause" : "Play"
-      return model.player.package != nil
-    case #selector(nextPhoto(_:)), #selector(previousPhoto(_:)): return model.player.package != nil
+      return canControlShow
+    case #selector(nextPhoto(_:)), #selector(previousPhoto(_:)): return canControlShow
     case #selector(toggleCaptions(_:)):
       item.state = model.player.showsCaptions && model.player.hasCaptions ? .on : .off
       return model.player.hasCaptions
