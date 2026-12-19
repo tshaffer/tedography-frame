@@ -68,7 +68,8 @@ final class PlayerView: NSView {
     let fade = CABasicAnimation(keyPath: "opacity")
     fade.fromValue = 0
     fade.toValue = 1
-    fade.duration = automatic ? 2 : 0.4
+    // Never more than 40% of a photo's time, so even a 1-second photo is seen on its own.
+    fade.duration = automatic ? min(2, player.secondsPerPhoto * 0.4) : 0.4
     fade.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
     sheet.add(fade, forKey: "fade")
     CATransaction.commit()
@@ -131,7 +132,7 @@ struct PlayerControls: View {
   let player: Player
   let toggleFullScreen: () -> Void
 
-  private static let choices: [Double] = [5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600, 21_600, 86_400]
+  private static let choices: [Double] = [1, 3, 5, 10, 15, 30]
 
   private var seconds: Binding<Double> {
     Binding(get: { player.secondsPerPhoto }, set: { player.setSecondsPerPhoto($0) })

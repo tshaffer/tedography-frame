@@ -5,7 +5,7 @@ public struct Show: Codable, Equatable, Sendable {
   public static let currentFormatVersion = 1
 
   public struct Settings: Codable, Equatable, Sendable {
-    public static let secondsRange: ClosedRange<Double> = 5...86_400
+    public static let secondsRange: ClosedRange<Double> = 1...86_400
 
     public var secondsPerPhoto: Double
     public var shuffle: Bool

@@ -56,7 +56,7 @@ private func makePackage(
 
   @Test func keepsTimePerPhotoInRange() throws {
     let folder = try temporaryFolder()
-    #expect(try ShowPackage(contentsOf: makePackage(in: folder, file: "fast", seconds: 0)).show.settings.secondsPerPhoto == 5)
+    #expect(try ShowPackage(contentsOf: makePackage(in: folder, file: "fast", seconds: 0)).show.settings.secondsPerPhoto == 1)
     #expect(try ShowPackage(contentsOf: makePackage(in: folder, file: "slow", seconds: 1e9)).show.settings.secondsPerPhoto == 86_400)
   }
 
